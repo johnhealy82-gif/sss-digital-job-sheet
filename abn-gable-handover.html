@@ -1,1 +1,226 @@
 abn-gable-handover.html
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSSecure | ABN Gable Scaffold Handover</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:760px;padding:14px;background:#edf1f5;color:#172939;font:18px/1.45 Arial,sans-serif}
+header,section{padding:18px;margin:0 0 14px;background:white;border-radius:8px}
+header{background:#084f93;color:white;border-bottom:6px solid #f4c343}
+h1,h2{font-family:Georgia,serif;line-height:1.15;margin:4px 0 14px}
+label{display:block;font-weight:bold;margin:14px 0 5px}
+input,select,textarea,button{font:inherit;width:100%;padding:10px;border:1px solid #8292a1;border-radius:5px}
+button{background:#07549a;color:white;margin:8px 0;font-weight:bold}
+button:disabled{background:#c5cdd4;color:#465461}
+img{max-width:100%;max-height:260px;display:block}
+figure{margin:10px 0;padding:8px;border:1px solid #ccd6de;break-inside:avoid}
+figure button{width:auto;background:#455765}
+.warning{background:#fff0ad;color:#392900;padding:12px;font-weight:bold}
+[hidden],#report{display:none!important}
+@media print{
+ body{max-width:none;background:white;padding:0;font-size:12pt}
+ body>*:not(#report){display:none!important}
+ #report{display:block!important}
+ #report p{white-space:pre-wrap;break-inside:avoid}
+ #report img{max-height:190px}
+ @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+<header><b>SSSECURE SCAFFOLDING</b><h1>ABN Gable Scaffold Handover</h1></header>
+<section id="details"><h2>Job and crew</h2><p>ABN Group · Gable scaffold</p></section>
+<button id="next" disabled>Continue to site checks</button>
+<main id="checks" hidden></main>
+<article id="report"></article>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+function make(tag,text){
+  const item=document.createElement(tag);
+  if(text!==undefined)item.textContent=text;
+  return item;
+}
+const fields=[],photos=[],always=()=>true;
+let section=byId('details'),started=false;
+function heading(title){
+  section=make('section');
+  section.append(make('h2',title));
+  byId('checks').append(section);
+}
+function field(title,options={}){
+  const box=make('div'),label=make('label',title);
+  const control=make(options.list?'select':options.long?'textarea':'input');
+  control.id='field-'+fields.length;
+  label.htmlFor=control.id;
+  if(options.list){
+    control.add(new Option('Select…',''));
+    for(const name of options.list)control.add(new Option(name,name));
+  }else if(!options.long){control.type=options.type||'text'}
+  box.append(label,control);section.append(box);
+  fields.push({title,box,control,when:always,crew:section===byId('details'),...options});
+  return control;
+}
+function yn(title,options={}){
+  return field(title,{list:['Yes','No'],...options});
+}
+const yes=c=>()=>c.value==='Yes';
+const no=c=>()=>c.value==='No';
+const builder=field('Builder',{list:['Celebration Homes','Dale Alcock Homes','Webb & Brown-Neaves','Homebuyers Centre','Other ABN builder']});
+field('Other builder name',{when:()=>builder.value==='Other ABN builder'});
+field('Lot number');field('Street address and suburb');
+const date=field('Inspection date',{type:'date'});
+const today=new Date();
+date.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+field('Scaffold crew / subcontractor name');
+const person=field('Competent scaffolder’s full name');
+field('Scaffolding licence class',{list:['Basic (SB)','Intermediate (SI)','Advanced (SA)']});
+heading('1. Delivery and site access');
+const lot=yn('Has the scaffold gear been delivered to the correct lot number?',{safe:'Yes'});
+field('Where was it delivered and what needs to happen?',{when:no(lot),long:true});
+const access=yn('Is there a clear path for the scaffold crew to reach and collect the delivered gear?',{safe:'Yes'});
+field('What is blocking access?',{when:no(access),long:true});
+const materials=yn('Are any building materials in the way of completing the scaffold?',{safe:'No'});
+field('Which materials are in the way and which part of the scaffold is affected?',{when:yes(materials),long:true});
+heading('2. Damaged gear');
+const damage=yn('Has any damaged gear been identified in this delivery?');
+yn('Has all damaged gear been marked “Do Not Use”, kept out of use and set aside for scrap?',{when:yes(damage),safe:'Yes'});
+field('Brief comment — identify the gear and where it has been set aside.',{when:yes(damage),long:true});
+heading('3. Ladder access for trades');
+yn('Is a fully functional access ladder installed for trades to reach the scaffold deck?',{safe:'Yes'});
+yn('Is a self-closing ladder access gate installed, and did it close fully by itself when tested?',{safe:'Yes'});
+heading('4. Hop-ups and check fittings');
+const hops=yn('Have any hop-ups been installed?');
+const off=yn('Is any hop-up positioned anywhere other than directly above an H-frame?',{when:yes(hops)});
+const offFrame=()=>yes(hops)()&&yes(off)();
+field('Identify every off-frame hop-up by bay or elevation.',{when:offFrame,long:true});
+yn('Is each listed position permitted by the system instructions or site-specific design?',{when:offFrame,safe:'Yes'});
+yn('Is a check fitting installed underneath every listed off-frame hop-up?',{when:offFrame,safe:'Yes'});
+field('Verified hop-up load limits and restrictions',{when:yes(hops),long:true});
+heading('5. Inspection and heavy-duty tag');
+yn('Is the scaffold configuration verified for heavy-duty use?',{safe:'Yes'});
+yn('Is the scaffold tag signed, dated and marked Heavy Duty?',{safe:'Yes'});
+yn('Have you inspected this gable scaffold and confirmed it meets the applicable WA requirements, relevant AS/NZS scaffolding standards and the system instructions or site-specific design?',{safe:'Yes'});
+heading('6. Excess gear and pickup');
+const pickup=yn('Is any excess scaffold gear awaiting pickup?');
+field('Where is it stacked for pickup?',{when:yes(pickup),long:true});
+heading('7. Job photos');
+section.append(make('p','Add one or more photos in each applicable section. You can add more photos to the same section.'));
+function album(title,options={}){
+  const box=make('div'),label=make('label',title),input=make('input'),grid=make('div');
+  input.type='file';input.accept='image/*';input.multiple=true;
+  input.id='photos-'+photos.length;label.htmlFor=input.id;
+  box.append(label,input,grid);section.append(box);
+  const group={title,box,input,grid,items:[],when:always,...options};
+  photos.push(group);
+  input.onchange=()=>{
+    for(const file of input.files){
+      const figure=make('figure'),image=make('img'),note=make('input'),remove=make('button','Remove photo');
+      image.src=URL.createObjectURL(file);image.alt=title;
+      note.placeholder=group.caption?'Bay or elevation (required)':'Photo note (optional)';
+      note.setAttribute('aria-label',title+' — '+note.placeholder);
+      const item={image,note};group.items.push(item);
+      remove.onclick=()=>{
+        group.items.splice(group.items.indexOf(item),1);
+        URL.revokeObjectURL(image.src);figure.remove();
+      };
+      figure.append(image,note,remove);grid.append(figure);
+    }
+    input.value='';
+  };
+  return group;
+}
+album('Additional job photos — overall scaffold and elevations (optional)',{optional:true});
+album('Completed deck — include every gable elevation being handed over');
+album('Signed heavy-duty tags — show rating, signature and date clearly');
+album('Ladder access — show the ladder, landing and self-closing gate');
+album('Hop-ups — show each one relative to the H-frame',{when:yes(hops),caption:true});
+album('Check fittings — photograph underneath each off-frame hop-up',{when:offFrame,caption:true});
+album('Excess gear and pickup location',{when:yes(pickup)});
+album('Building materials obstructing the scaffold',{when:yes(materials)});
+album('Damaged gear identified in the delivery',{when:yes(damage)});
+heading('8. Driveway and site entrance');
+const drive=yn('Are the driveway and site entrance both clear of all excess scaffold gear?',{safe:'Yes'});
+const warning=make('p','STOP — Handover on hold. Remove the gear blocking the driveway or entrance. Recheck both, select Yes and attach a fresh photo.');
+warning.className='warning';section.append(warning);
+const entrance=album('Clear driveway and site entrance — show both approaches',{when:yes(drive)});
+drive.onchange=()=>{
+  for(const item of entrance.items)URL.revokeObjectURL(item.image.src);
+  entrance.items=[];entrance.grid.replaceChildren();
+};
+heading('9. Sign-off');
+field('Outstanding issues or rectification notes (optional)',{long:true,optional:true});
+const signature=field('Competent scaffolder — type your full name to sign');
+const status=make('p');status.setAttribute('role','status');section.append(status);
+const sign=make('button','Save signed handover as PDF');
+const hold=make('button','Save on-hold report');
+section.append(sign,hold,make('p','Save your report before closing or refreshing the page. Photos and answers stay in this browser session until you print or save the PDF.'));
+function refresh(){
+  for(const f of fields)f.box.hidden=!f.when();
+  for(const p of photos)p.box.hidden=!p.when();
+  const ready=fields.filter(f=>f.crew&&f.when()).every(f=>f.control.value.trim());
+  if(!ready)started=false;
+  byId('next').disabled=!ready||started;
+  byId('checks').hidden=!started;
+  warning.hidden=drive.value!=='No';
+  const failed=fields.filter(f=>f.when()&&f.safe&&f.control.value&&f.control.value!==f.safe);
+  status.textContent=failed.length?'ON HOLD — '+failed.map(f=>f.title).join(' / '):'';
+}
+document.addEventListener('input',refresh);
+document.addEventListener('change',refresh);
+byId('next').onclick=()=>{started=true;refresh();byId('checks').scrollIntoView()};
+function flag(control,text){
+  control.focus();control.setCustomValidity(text);
+  control.reportValidity();control.setCustomValidity('');
+}
+async function save(held){
+  if(!started)return;
+  const visible=fields.filter(f=>f.when()),albums=photos.filter(p=>p.when());
+  if(!held){
+    for(const f of visible){
+      if(!f.optional&&!f.control.value.trim())return flag(f.control,'Complete this field before sign-off.');
+      if(f.safe&&f.control.value!==f.safe)return flag(f.control,'Handover on hold. Rectify and recheck this item.');
+    }
+    for(const p of albums){
+      if(!p.optional&&!p.items.length)return flag(p.input,'Add the required photo before sign-off.');
+      const missing=p.items.find(i=>p.caption&&!i.note.value.trim());
+      if(missing)return flag(missing.note,'Enter the bay or elevation.');
+    }
+    const normal=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+    if(normal(signature.value)!==normal(person.value))return flag(signature,'Sign with the competent scaffolder’s full name entered above.');
+  }
+  const report=byId('report');
+  report.replaceChildren(make('h1','SSSecure — ABN Gable Scaffold Handover'),
+    make('h2',held?'ON HOLD — DO NOT HAND OVER':'SIGNED HANDOVER'),
+    make('p','ABN Group · Gable scaffold · '+new Date().toLocaleString('en-AU')));
+  for(const f of visible){
+    if(held&&f.control===signature)continue;
+    if(f.optional&&!f.control.value.trim())continue;
+    const line=make('p');
+    line.append(make('b',f.title),make('br'),f.control.value.trim()||'Outstanding');
+    report.append(line);
+  }
+  for(const p of albums){
+    if(p.optional&&!p.items.length)continue;
+    report.append(make('h2',p.title));
+    if(!p.items.length)report.append(make('p','Photo outstanding'));
+    for(const i of p.items){
+      const figure=make('figure');
+      figure.append(i.image.cloneNode(),make('figcaption',i.note.value));
+      report.append(figure);
+    }
+  }
+  try{
+    await Promise.all(Array.from(report.querySelectorAll('img'),img=>img.decode()));
+    window.print();
+  }catch{alert('A photo could not be opened. Remove it and add a readable copy before saving.')}
+}
+sign.onclick=()=>save(false);
+hold.onclick=()=>save(true);
+refresh();
+</script>
+</body>
+</html>
